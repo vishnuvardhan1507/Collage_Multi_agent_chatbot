@@ -8,6 +8,10 @@ A role-aware college assistant that combines conversational AI, institutional re
 
 > Screenshots show demonstration/test data and illustrative dates, not a live institutional schedule. Seed accounts, policies, menus, schedules, and onboarding content must be reviewed before real deployment.
 
+## Project Report
+
+[Download the Project Report (Word)](docs/Collage_MultiAgent_FinalReport.docx)
+
 ## What the project can do
 
 ### Student capabilities
