@@ -1,8 +1,8 @@
-# NexusIQ ? College Multi-Agent Assistant
+# NexusIQ - College Multi-Agent Assistant
 
 A role-aware college assistant that combines conversational AI, institutional records, policy retrieval, and transactional services. Students and faculty can ask questions in natural language, complete supported actions, and manage email alerts through one React interface. Administrators use a separate, audited management dashboard.
 
-**React ? Vite ? Flask ? SQLite ? LangGraph ? Groq ? ChromaDB ? SMTP**
+**React | Vite | Flask | SQLite | LangGraph | Groq | ChromaDB | SMTP**
 
 ![NexusIQ chat interface](docs/screenshots/nexusiq-chat-desktop.png)
 
@@ -24,6 +24,14 @@ A role-aware college assistant that combines conversational AI, institutional re
 | Hostel and mess | Search current vacant rooms by sharing, AC, and budget using LLM-generated, validated read-only SQL; select a room and confirm a one-bed allocation, view your active booking, or confirm cancellation. Room and mess fees remain separate. Browse daily veg/non-veg meals, search dishes, and use conversational follow-ups. |
 | Policies and onboarding | Ask about the handbook, academic/examination rules, leave policy, and recorded onboarding dates, locations, documents, and processes through RAG. |
 | Alerts and research | Manage personal notifications, receive qualifying automatic subject updates, and request emailed learning references for a curriculum-related topic. |
+
+### Hostel search and booking
+
+Hostel inventory enquiries follow **Supervisor → SQL Query Agent → Validator → authorized read-only SQLite execution → answer generation**. The model writes the SELECT query using the relevant schema and conversation context. Availability excludes full rooms and applies each requested sharing, AC, and room-budget condition. These searches require model calls and are subject to provider rate limits.
+
+Students choose a returned room ID, review the displayed details, and click Confirm before a bed is allocated. The transaction rechecks vacancy, room characteristics, price, preferences, and the one-active-booking restriction. Confirmation retries cannot allocate another bed. Viewing an active booking and cancellation use private, authenticated services; cancellation requires confirmation and releases the bed once.
+
+Hostel allocation is immediate, with no stay-date reservation, payment, mess enrollment, or hostel-booking email workflow. Faculty can inspect public inventory but cannot book student beds. Migration 22 adds private hostel allocations without replacing existing room occupancy. Administrators cannot delete occupied rooms or lower occupancy below recorded active allocations.
 
 ### Faculty capabilities
 
@@ -61,7 +69,7 @@ Scheduled class, menu, and unmarked-attendance rules support editable IST remind
 
 **Automatic subject updates:** separate from editable personal alerts. The worker checks approved research and academic sources daily from 6:00 AM IST and sends at most three new qualifying items per student/day, matched to their recorded curriculum. Strict evidence and significance screening applies; no qualifying news means no email. It does not claim that a general academic announcement changes this institution's prescribed syllabus.
 
-**On-demand learning research:** a student can ask, ?Research SQL joins and email me useful explanations and examples.? A background job discovers resources through approved learning indexes and Crossref, verifies accessible page evidence, and queues up to five reference links with short descriptions. This does not require a new paid search API key and is not unrestricted web search. A queue acknowledgement does not mean delivery is complete.
+**On-demand learning research:** a student can ask, "Research SQL joins and email me useful explanations and examples." A background job discovers resources through approved learning indexes and Crossref, verifies accessible page evidence, and queues up to five reference links with short descriptions. This does not require a new paid search API key and is not unrestricted web search. A queue acknowledgement does not mean delivery is complete.
 
 See [automatic subject updates](backend/research-alerts.md) and [on-demand research](backend/topic-research.md) for implementation details.
 
@@ -136,6 +144,16 @@ The diagram groups logical responsibilities; not every question visits every age
 
 These existing captures illustrate the interface; menus and sample data may differ as the project evolves.
 
+### Administrator overview
+
+![Administrator overview with demonstration counts and schedule](docs/screenshots/admin-overview-desktop.png)
+
+### Hostel booking and cancellation
+
+The mobile capture shows a confirmed test booking and a cancelled cancellation request; cancelling the request leaves the booking intact.
+
+<img src="docs/screenshots/hostel-confirmation-mobile.png" alt="Confirmed test hostel booking and cancelled cancellation request" width="390" />
+
 ### Faculty attendance portal
 
 ![Faculty attendance marking](docs/screenshots/manual-attendance-desktop.png)
@@ -209,15 +227,17 @@ Open **http://localhost:5173**. The backend runs on **http://127.0.0.1:5001**. K
 
 ## Demo walkthrough
 
-1. Sign in as a student and ask, ?When do I have CS301 this week? Include weekdays and times.?
+1. Sign in as a student and ask, "When do I have CS301 this week? Include weekdays and times."
 2. Ask for current attendance and then a hypothetical absence projection; verify the distinction between current and projected values.
 3. Request leave with dates and purpose; review the summary and demonstrate Cancel or Confirm.
-4. Ask, ?Which day is upma served for breakfast?? or request a bus route and monthly fare.
+4. Ask, "Which day is upma served for breakfast?" or request a bus route and monthly fare.
 5. Ask for a focused syllabus explanation or career-related course suggestions.
 6. Create a mess/class reminder in Alerts, then edit its scheduled time and inspect notification status.
 7. Sign in as faculty, inspect assigned classes, and demonstrate a permitted attendance roster.
 8. Request a classroom with capacity/equipment and a time range; show the confirmation before committing.
 9. Request emailed learning references for a subject topic; inspect the queued job and eventual delivery status.
+10. As a student, search for vacant hostel rooms with sharing/AC preferences, select a returned room, and inspect Confirm/Cancel. Demonstrate cancellation separately if a test booking is committed.
+11. Sign in with a locally provisioned administrator account. Inspect live counts, search/filter records, and demonstrate an editor and its confirmation/dependency checks using isolated data.
 
 Use an isolated demo database and your own configured test inbox for actions that save records or send mail.
 
@@ -232,13 +252,7 @@ Research integration tests use mocked external services and email. A successful 
 
 The 24 November 2026 verification passed **311 backend tests** and the Vite production build. A limited live Groq hostel search returned successfully through the SQL Query Agent, Validator, and database stages using isolated test data.
 
-### Hostel search and booking
-
-Hostel inventory enquiries follow **Supervisor → SQL Query Agent → Validator → authorized read-only SQLite execution → answer generation**. The model writes the SELECT query using the relevant schema and conversation context. Availability excludes full rooms and applies each requested sharing, AC, and room-budget condition. These searches require model calls and are subject to provider rate limits.
-
-Students choose a returned room ID, review the displayed details, and click Confirm before a bed is allocated. The transaction rechecks vacancy, room characteristics, price, preferences, and the one-active-booking restriction. Confirmation retries cannot allocate another bed. Viewing an active booking and cancellation use private, authenticated services; cancellation requires confirmation and releases the bed once.
-
-Hostel allocation is immediate, with no stay-date reservation, payment, mess enrollment, or hostel-booking email workflow. Faculty can inspect public inventory but cannot book student beds. Migration 22 adds private hostel allocations without replacing existing room occupancy. Administrators cannot delete occupied rooms or lower occupancy below recorded active allocations.
+On 2 December 2026, the administrator recovery frontend passed desktop/mobile browser checks and the Vite production build. Checks covered hidden OTP controls for ADM IDs, keyboard access, switching back to student/faculty recovery, and mobile overflow. This is a separate frontend verification, not a new run of the backend suite.
 
 ```text
 backend/
@@ -272,11 +286,21 @@ cd backend
 ..\.venv\Scripts\python.exe -m flask --app app admin-account
 ```
 
-The command prompts for an `ADM` ID, display name, registered email and a hidden password of at least 12 characters. No administrator password is seeded, returned by an API, or sent in email. To recover an existing administrator, run `admin-account --recover` locally; this invalidates their previous login tokens. Administrator recovery is deliberately unavailable through public password-reset endpoints.
+The command prompts for an `ADM` ID, display name, registered email and a hidden password of at least 12 characters. No administrator password is seeded, returned by an API, or sent in email. Administrator recovery is deliberately unavailable through public password-reset endpoints. Entering an `ADM` ID on the Forgot password or Reset password screen shows terminal recovery instructions and hides email/OTP/password controls; it does not send an OTP. Student and faculty email recovery remains available.
 
-Restart the backend and the notification worker after upgrading. Start only one worker:
+To recover an existing administrator, open a terminal at the project root and run:
 
 ```powershell
+cd backend
+..\.venv\Scripts\python.exe -m flask --app app admin-account --recover
+```
+
+If already inside `backend`, run only the second command. Enter the administrator ID, display name, registered email, and a new password of at least 12 characters. Password input is hidden: no letters or dots appear while typing. Press Enter and repeat the password when prompted. Recovery invalidates previous login tokens. Run `cd ..` afterward to return to the project root.
+
+Restart the backend and the notification worker after upgrading. From the project root, start only one worker:
+
+```powershell
+cd backend
 ..\.venv\Scripts\python.exe -m flask --app app notification-worker
 ```
 
@@ -298,6 +322,14 @@ Deactivation revokes login tokens, cancels pending action confirmations and supp
 
 Edits require a reason and a revision check. Account status changes, teaching reassignment, timetable replacement and policy publishing require confirmation. Capacity/equipment reductions are rejected when the classroom has future bookings. Administrators cannot alter grades, attendance totals, registration/completion status, existing leave decisions or classroom bookings through this dashboard.
 
+### Admin dashboard and deletion controls
+
+The overview shows live database counts, today's effective timetable, and the proportion of classrooms with a recorded booking at the current IST time. It does not infer physical occupancy or classroom locations from timetable records. Search finds accounts, courses and classrooms; record pages provide filtering and totals.
+
+Editable records have a destructive action in both the table and editor. Every deletion requires confirmation and a reason, checks the current revision, and writes an audit snapshot. Referenced records cannot be deleted, including dependencies that would otherwise cascade. Timetable periods that have already started and occupied hostel rooms are protected. Prerequisite deletion removes only the course's prerequisite links. Account removal deactivates the account and preserves academic records and history. Policy deletion retains its revision history and refreshes knowledge-base retrieval. Monitoring and audit history are read-only.
+
+The dashboard also uses authenticated `GET /api/admin/search?q=...`. All delete operations enforce administrator permissions on the server; the browser cannot bypass dependency or revision checks.
+
 ### Implementation and APIs
 
 - `backend/routes/admin_routes.py`: authenticated `/api/admin/*` routes.
@@ -315,7 +347,7 @@ The worker writes separate notification, research-collection and topic-research 
 
 Run the complete backend suite and the Vite build after upgrading. The administrator tests use isolated databases and mocked SMTP. Browser checks must use an isolated account/database for mutations, rather than real academic data.
 
-This implementation's pre-change source/database backup and restore manifest are stored privately under `backend/backups/admin-dashboard-20261120-103934/`. Migration 21 also creates its own adjacent `.bak` file. Stop the backend and worker before rollback; compare current file hashes against the post-change manifest and preserve any later edits. Restore only the affected files, not entire source directories. Do not replace a live database snapshot after subsequent user activity without first preserving that activity. Additive admin tables may remain if rolling application code back; any admin-created accounts require an explicit data-retention decision before reverting the role constraint. Do not publish backups or credentials.
+Before upgrading, keep a private backup of the affected files and database, and record the application revision and restore steps. Versioned migrations also create database backups; retain the paths reported by the migration. These runtime backups are not included in a Git clone. Stop the backend and worker before rollback; compare the current files with your recorded revision or backup manifest and preserve any later edits. Restore only the affected files, not entire source directories. Do not replace a live database snapshot after subsequent user activity without first preserving that activity. Additive admin tables may remain if rolling application code back; any admin-created accounts require an explicit data-retention decision before reverting the role constraint. Do not publish backups or credentials.
 
 ## Operational limits and security
 
@@ -325,11 +357,3 @@ This implementation's pre-change source/database backup and restore manifest are
 - Timetables and menus reflect stored records; unrecorded cancellations and future availability are not predicted.
 - This repository is a demonstration application, not a claim of production security certification. Review account provisioning, deployment, HTTPS, SMTP, backups, and policy data before public use.
 - Keep `.env`, secrets, databases, uploads, private conversation history, and backups out of version control. The example configuration contains placeholders only.
-
-### Admin dashboard and deletion controls
-
-The overview shows live database counts, today's effective timetable, and the proportion of classrooms with a recorded booking at the current IST time. It does not infer physical occupancy or classroom locations from timetable records. Search finds accounts, courses and classrooms; record pages provide filtering and totals.
-
-Editable records have a destructive action in both the table and editor. Every deletion requires confirmation and a reason, checks the current revision, and writes an audit snapshot. Referenced records cannot be deleted, including dependencies that would otherwise cascade. Timetable periods that have already started and occupied hostel rooms are protected. Prerequisite deletion removes only the course's prerequisite links. Account removal deactivates the account and preserves academic records and history. Policy deletion retains its revision history and refreshes knowledge-base retrieval. Monitoring and audit history are read-only.
-
-The dashboard also uses authenticated `GET /api/admin/search?q=...`. All delete operations enforce administrator permissions on the server; the browser cannot bypass dependency or revision checks.
