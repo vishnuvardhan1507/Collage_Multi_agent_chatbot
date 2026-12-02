@@ -58,6 +58,11 @@
 .auth-intro h2 { font-size: 24px; margin: 0 0 12px; }
 .auth-intro p { color: #74829b; font-size: 16px; line-height: 1.6; margin: 0; }
 .auth-message { margin: 0; padding: 13px 16px; border-radius: 12px; font-size: 15px; line-height: 1.5; }
+.auth-admin-recovery { padding: 18px; border: 1px solid #cbdcff; border-radius: 16px; background: #f0f5ff; color: #172c66; font-size: 15px; line-height: 1.6; overflow-wrap: anywhere; }
+.auth-admin-recovery p { margin: 0 0 12px; }
+.auth-admin-recovery p:last-child { margin-bottom: 0; }
+.auth-admin-recovery .auth-recovery-command-label { margin-bottom: 6px; font-weight: 700; }
+.auth-admin-recovery code { display: block; margin-bottom: 14px; padding: 12px; border-radius: 10px; background: #fff; color: #091466; font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .auth-error { color: #a72d35; background: #fff0f1; }
 .auth-success { color: #23694d; background: #effaf4; }
 .auth-new-link { display: block; margin: 20px auto 0; font-size: 15px; }

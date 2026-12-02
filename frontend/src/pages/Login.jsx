@@ -33,6 +33,9 @@ export default function Login() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [resendSeconds, setResendSeconds] = useState(0);
+  const recovery = view === "forgot-password" || view === "reset-password";
+  const recoveryId = form.user_id.trim().toUpperCase();
+  const adminRecovery = recovery && recoveryId.startsWith("ADM");
   useEffect(() => {
     if (!resendSeconds) return;
     const timer = window.setInterval(() => setResendSeconds(value => Math.max(0, value - 1)), 1000);
@@ -61,12 +64,19 @@ export default function Login() {
 
   function update(event) {
     const { name, value } = event.target;
-    setForm((current) => ({ ...current, [name]: value }));
+    if (name === "user_id" && recovery) {
+      setError("");
+      setNotice("");
+      setResendSeconds(0);
+      setForm((current) => ({ ...current, user_id: value, otp: "", password: "", confirmation: "" }));
+    } else {
+      setForm((current) => ({ ...current, [name]: value }));
+    }
   }
 
   async function submit(event) {
     event.preventDefault();
-    if (busy || loading) return;
+    if (busy || loading || adminRecovery) return;
     setError("");
     setNotice("");
     setBusy(true);
@@ -103,7 +113,7 @@ export default function Login() {
   }
 
   async function resendOtp() {
-    if (busy || resendSeconds) return;
+    if (busy || resendSeconds || adminRecovery) return;
     setBusy(true); setError(''); setNotice('');
     try {
       const response = await api.post('/auth/forgot-password', { user_id: form.user_id.trim(), email: form.email });
@@ -115,7 +125,6 @@ export default function Login() {
   }
 
   const signup = view === "signup";
-  const recovery = view === "forgot-password" || view === "reset-password";
   const submitting = busy || loading;
   const ButtonIcon = submitting ? LoaderCircle : signup ? UserPlus : view === "forgot-password" ? Mail : view === "reset-password" ? KeyRound : LogIn;
   const buttonText = submitting ? (view === "login" ? "Logging in…" : "Please wait…") : signup ? "Create account" : view === "forgot-password" ? "Send OTP" : view === "reset-password" ? "Reset password" : "Login";
@@ -131,27 +140,33 @@ export default function Login() {
       </div>
       <section className={`auth-card ${signup ? "auth-card-signup" : ""} ${recovery ? "auth-card-recovery" : ""}`} aria-labelledby="auth-heading">
         <header className="auth-brand"><BrandMark /><h1 id="auth-heading">NexusIQ<br />Institution</h1></header>
-        {recovery && <div className="auth-intro"><h2>{view === "forgot-password" ? "Forgot password?" : "Reset your password"}</h2><p>{view === "forgot-password" ? "Enter your account ID and its registered email to receive a six-digit OTP." : "Enter the OTP from your email and choose a new password. The code expires in 10 minutes."}</p></div>}
+        {recovery && <div className="auth-intro"><h2>{adminRecovery ? "Administrator recovery" : view === "forgot-password" ? "Forgot password?" : "Reset your password"}</h2><p>{adminRecovery ? "Administrator passwords are recovered locally on the backend computer." : view === "forgot-password" ? "Enter your account ID and its registered email to receive a six-digit OTP." : "Enter the OTP from your email and choose a new password. The code expires in 10 minutes."}</p></div>}
         <form className="auth-form" onSubmit={submit}>
           {signup && <Field label="Full name" icon={UserRound}><input name="full_name" placeholder="Your full name" autoComplete="name" value={form.full_name} onChange={update} required minLength={2} maxLength={100} disabled={submitting} /></Field>}
           {<Field label="ID" icon={UserRound}><input aria-label="User ID" name="user_id" placeholder={signup && form.role === 'faculty' ? 'FAC001' : 'STU001'} autoComplete="username" value={form.user_id} onChange={update} required maxLength={40} disabled={submitting} /></Field>}
-          {(signup || recovery) && <Field label="Registered email" icon={Mail}><input name="email" type="email" placeholder="Enter your email" autoComplete="email" value={form.email} onChange={update} required maxLength={254} disabled={submitting} /></Field>}
-          {view === 'reset-password' && <Field label="OTP" icon={KeyRound}><input name="otp" type="text" inputMode="numeric" autoComplete="one-time-code" placeholder="Six-digit code" value={form.otp} onChange={event => setForm(current => ({ ...current, otp: event.target.value.replace(/\D/g, '').slice(0, 6) }))} required pattern="[0-9]{6}" minLength={6} maxLength={6} disabled={submitting} /></Field>}
-          {view !== "forgot-password" && <Field label={view === "reset-password" ? "New password" : "Password"} icon={KeyRound}><input name="password" type="password" placeholder={signup ? "At least 6 characters" : ""} autoComplete={view === "login" ? "current-password" : "new-password"} value={form.password} onChange={update} required minLength={view === "login" ? undefined : 6} maxLength={128} disabled={submitting} /></Field>}
-          {view === "reset-password" && <Field label="Confirm password" icon={KeyRound}><input name="confirmation" type="password" placeholder="Re-enter your password" autoComplete="new-password" value={form.confirmation} onChange={update} required minLength={6} maxLength={128} disabled={submitting} /></Field>}
+          {(signup || recovery) && !adminRecovery && <Field label="Registered email" icon={Mail}><input name="email" type="email" placeholder="Enter your email" autoComplete="email" value={form.email} onChange={update} required maxLength={254} disabled={submitting} /></Field>}
+          {view === 'reset-password' && !adminRecovery && <Field label="OTP" icon={KeyRound}><input name="otp" type="text" inputMode="numeric" autoComplete="one-time-code" placeholder="Six-digit code" value={form.otp} onChange={event => setForm(current => ({ ...current, otp: event.target.value.replace(/\D/g, '').slice(0, 6) }))} required pattern="[0-9]{6}" minLength={6} maxLength={6} disabled={submitting} /></Field>}
+          {view !== "forgot-password" && !adminRecovery && <Field label={view === "reset-password" ? "New password" : "Password"} icon={KeyRound}><input name="password" type="password" placeholder={signup ? "At least 6 characters" : ""} autoComplete={view === "login" ? "current-password" : "new-password"} value={form.password} onChange={update} required minLength={view === "login" ? undefined : 6} maxLength={128} disabled={submitting} /></Field>}
+          {view === "reset-password" && !adminRecovery && <Field label="Confirm password" icon={KeyRound}><input name="confirmation" type="password" placeholder="Re-enter your password" autoComplete="new-password" value={form.confirmation} onChange={update} required minLength={6} maxLength={128} disabled={submitting} /></Field>}
+          {adminRecovery && <div className="auth-admin-recovery" role="status">
+            <p>For <strong>{recoveryId}</strong>, reset the password through the terminal. Email OTP recovery is not available for administrator accounts.</p>
+            <p className="auth-recovery-command-label">Run from the backend folder:</p>
+            <code>{'..\\.venv\\Scripts\\python.exe -m flask --app app admin-account --recover'}</code>
+            <p>Enter your admin ID, display name, registered email, and a new password of at least 12 characters when prompted.</p>
+          </div>}
           {signup && <>
             <Field label="Account type" icon={UserRound}><select name="role" value={form.role} onChange={update} disabled={submitting}><option value="student">Student</option><option value="faculty">Faculty</option></select><ChevronDown className="auth-select-arrow" size={20} aria-hidden="true" /></Field>
             <Field label="Department" icon={Building2}><select name="department" value={form.department} onChange={update} disabled={submitting}>{departments.map((department) => <option key={department}>{department}</option>)}</select><ChevronDown className="auth-select-arrow" size={20} aria-hidden="true" /></Field>
           </>}
           {view === "login" && <button type="button" className="auth-link auth-forgot" onClick={() => navigate("forgot-password")} disabled={submitting}>Forgot password?</button>}
-          {error && <p className="auth-message auth-error" role="alert">{error}</p>}
-          {notice && <p className="auth-message auth-success" role="status">{notice}</p>}
-          <button className="auth-submit" type="submit" disabled={submitting}><ButtonIcon size={25} className={submitting ? "auth-spinner" : ""} aria-hidden="true" /><span>{buttonText}</span></button>
+          {error && !adminRecovery && <p className="auth-message auth-error" role="alert">{error}</p>}
+          {notice && !adminRecovery && <p className="auth-message auth-success" role="status">{notice}</p>}
+          {!adminRecovery && <button className="auth-submit" type="submit" disabled={submitting}><ButtonIcon size={25} className={submitting ? "auth-spinner" : ""} aria-hidden="true" /><span>{buttonText}</span></button>}
         </form>
         <footer className="auth-footer">
-          {view === "login" ? <><span>New to NexusIQ?</span><button className="auth-link" type="button" onClick={() => navigate("signup")} disabled={submitting}>Sign up</button></> : <><span>Back to account access?</span><button className="auth-link" type="button" onClick={() => navigate("login")} disabled={submitting}>Login</button></>}
+          {view === "login" ? <><span>New to NexusIQ?</span><button className="auth-link" type="button" onClick={() => navigate("signup")} disabled={submitting}>Sign up</button></> : <><span>Back to account access?</span><button className="auth-link" type="button" onClick={() => navigate("login")} disabled={submitting}>{adminRecovery ? "Back to login" : "Login"}</button></>}
         </footer>
-        {view === "reset-password" && <button type="button" className="auth-link auth-new-link" onClick={resendOtp} disabled={submitting || resendSeconds > 0}>{resendSeconds ? `Resend OTP in ${resendSeconds}s` : 'Resend OTP'}</button>}
+        {view === "reset-password" && !adminRecovery && <button type="button" className="auth-link auth-new-link" onClick={resendOtp} disabled={submitting || resendSeconds > 0}>{resendSeconds ? `Resend OTP in ${resendSeconds}s` : 'Resend OTP'}</button>}
       </section>
     </main>
   );
