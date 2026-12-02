@@ -10,7 +10,7 @@ A role-aware college assistant that combines conversational AI, institutional re
 
 ## Project Report
 
-[Download the Project Report (Word)](docs/Collage_MultiAgent_FinalReport.docx)
+[Download the Project Report (Word)](docs/NexusIQ_Project_Report_Revised.docx)
 
 ## What the project can do
 
