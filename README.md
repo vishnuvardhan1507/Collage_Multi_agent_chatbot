@@ -10,7 +10,7 @@ A role-aware college assistant that combines conversational AI, institutional re
 
 ## Project Report
 
-[Download the Project Report (Word)](docs/NexusIQ_Project_Report_Revised.docx)
+[Download Word](https://github.com/vishnuvardhan1507/Collage_Multi_agent_chatbot/raw/refs/heads/main/docs/NexusIQ_Project_Report_Revised.docx) | [View on GitHub (PDF)](docs/NexusIQ_Project_Report_Revised.pdf)
 
 ## What the project can do
 
